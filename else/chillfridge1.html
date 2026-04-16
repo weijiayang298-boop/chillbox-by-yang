@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChillFridge - 静谧冰箱</title>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        /* 修改后的 body 样式 */
+    body {
+        font-family: 'Inter', sans-serif;
+        color: #1E4620;
+        line-height: 1.7;
+        min-height: 100vh;
+        position: relative; /* 必须加，为伪元素定位 */
+        /* background-color: #FAFDFB;  <-- 删掉这一行，解决底图雾蒙蒙的问题 */
+    }
+
+    /* 新增背景层：在这里插入图片和调节透明度 */
+    body::before {
+        content: "";
+        position: fixed; /* 固定背景，不随滚动条滚动 */
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1; /* 确保在所有内容之下 */
+        
+        /* 替换下方路径为你文件夹下的图片路径 */
+        background-image: url('chillfridge_picture/0fc1584a353c971ee3d94ece6e8ed835.jpg'); 
+        
+        background-size: cover;    /* 自动裁剪填充全屏 */
+        background-position: center; /* 居中 */
+        background-repeat: no-repeat;
+        
+        /* --- 核心调节参数 --- */
+        opacity: 0.8; /* 提高到 0.8 左右以显示原色彩，根据需要自行微调 */
+        /* ------------------ */
+    }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 28px 24px;
+        }
+
+        .header-wrapper {
+            background: rgba(255, 255, 255, 0.2); /* 调低透明度 */
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 24px 60px rgba(30, 70, 32, 0.08);
+            border-radius: 28px;
+            padding: 28px;
+            margin-bottom: 30px;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 800;
+            color: #1E4620;
+            letter-spacing: 0.04em;
+        }
+        .stats-box {
+            display: inline-flex;
+            gap: 30px;
+            align-items: center;
+            padding: 12px 20px;
+            background: rgba(209, 232, 209, 0.28);
+            border: 1px solid rgba(209, 232, 209, 0.7);
+            border-radius: 22px;
+            color: #1E4620;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .stats-box span {
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+        }
+        .stats-box strong {
+            font-weight: 700;
+        }
+
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 34px;
+            margin-top: 24px;
+        }
+        .tab {
+            position: relative;
+            padding: 12px 0;
+            background: transparent;
+            border: none;
+            color: #1E4620;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            transition: color 0.25s ease;
+        }
+        .tab:hover {
+            color: #133114;
+        }
+        .tab.active {
+            color: #1E4620;
+        }
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -4px;
+            height: 3px;
+            border-radius: 999px;
+            background: #1E4620;
+            box-shadow: 0 6px 18px rgba(30, 70, 32, 0.16);
+        }
+
+        /* 内容区 */
+        .content {
+            position: relative;
+            overflow: hidden;
+            min-height: 640px;
+        }
+        .tab-content {
+            display: none;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+        .tab-content.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 420px;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            border-left: 1px solid rgba(255, 255, 255, 0.35);
+            transition: right 0.25s ease;
+            padding: 32px;
+            z-index: 1000;
+        }
+        .drawer.open {
+            right: 0;
+        }
+        .drawer h3 {
+            margin-bottom: 22px;
+            font-size: 22px;
+            letter-spacing: 0.02em;
+        }
+        .drawer input,
+        .drawer select {
+            width: 100%;
+            padding: 14px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(209, 232, 209, 0.8);
+            border-radius: 18px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.85);
+        }
+        .drawer button {
+            width: 100%;
+            padding: 14px;
+            background: #1E4620;
+            color: white;
+            border: none;
+            border-radius: 18px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        /* 修改：食材卡片毛玻璃化 */
+        .card {
+            background: rgba(255, 255, 255, 0.2); /* 调高透明度 */
+            backdrop-filter: blur(20px); /* 强化毛玻璃感 */
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 24px 48px rgba(23, 52, 34, 0.15);
+            background: rgba(255, 255, 255, 0.5);
+        }
+        .card.expired {
+            border: 1px solid rgba(231, 201, 183, 0.8);
+            background: rgba(242, 229, 213, 0.45);
+            color: #8E5F3E;
+            animation: pulse 2.4s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(242, 229, 213, 0.5); }
+            70% { box-shadow: 0 0 0 10px rgba(242, 229, 213, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(242, 229, 213, 0); }
+        }
+        .card:hover .consume {
+            opacity: 1;
+        }
+        .consume {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: #1E4620;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 34px;
+            height: 34px;
+            cursor: pointer;
+            opacity: 0;
+            box-shadow: 0 12px 28px rgba(30, 70, 32, 0.18);
+            transition: opacity 0.25s ease;
+        }
+
+        .item-icon {
+            font-size: 20px;
+            margin-right: 8px;
+            color: #1E4620;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+
+        .days-number {
+            font-weight: 700;
+            font-size: 18px;
+            color: #1E4620;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 26px;
+        }
+
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            gap: 22px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        /* 修改：顶部 Metric 卡片也毛玻璃化 */
+        .metric {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.2); 
+            backdrop-filter: blur(20px);
+            padding: 24px;
+            border-radius: 24px;
+            box-shadow: 0 18px 34px rgba(23, 52, 34, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            flex: 1;
+            min-width: 150px;
+        }
+        .metric h3 {
+            margin-bottom: 10px;
+            font-size: 16px;
+            letter-spacing: 0.02em;
+            color: #37533A;
+        }
+        .metric p {
+            margin-top: 8px;
+            font-size: 32px;
+            font-weight: 700;
+            color: #1E4620;
+        }
+        .metric:first-child {
+            background: rgba(30, 70, 32, 0.4); /* 深绿色也加点半透明 */
+            color: #FFFFFF;
+        }
+        .metric:first-child h3,
+        .metric:first-child p {
+            color: #FFFFFF;
+        }
+
+        .chart {
+            background: rgba(209, 232, 209, 0.28);
+            color: #5F7F65;
+            min-height: 200px;
+            border-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+            margin: 20px 0;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.7);
+        }
+        .chart-text {
+            font-size: 16px;
+            color: #6C836D;
+            margin-bottom: 18px;
+        }
+        .chart-bar {
+            width: 100%;
+            max-width: 480px;
+            height: 10px;
+            background: rgba(30, 70, 32, 0.08);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .chart-bar span {
+            display: block;
+            width: 54%;
+            height: 100%;
+            background: rgba(30, 70, 32, 0.24);
+            border-radius: 999px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1E4620;
+            color: white;
+            padding: 14px 26px;
+            border-radius: 24px;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 1001;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+
+        .btn {
+            background: #1E4620;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 24px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+            transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 14px 28px rgba(30, 70, 32, 0.12);
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            background: #164021;
+        }
+
+        .frosted-card {
+            background:rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            backdrop-filter: blur(14px);
+        }
+        .frosted-card h3,
+        .frosted-card p {
+            color: #1E4620;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 26px;
+            padding: 24px;
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 20px 40px rgba(30, 70, 32, 0.06);
+            margin-bottom: 26px;
+        }
+        .manual-input {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .manual-input input {
+            padding: 14px 16px;
+            border-radius: 20px;
+            border: 1px solid rgba(209, 232, 209, 0.85);
+            background: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            box-shadow: 0 12px 24px rgba(30, 70, 32, 0.06);
+        }
+        #shopping-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 12px;
+        }
+        .shopping-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            background: rgba(255, 255, 255, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 20px;
+            box-shadow: 0 12px 24px rgba(30, 70, 32, 0.06);
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+        .shopping-item input {
+            width: 18px;
+            height: 18px;
+            accent-color: #1E4620;
+            cursor: pointer;
+        }
+        .shopping-item span {
+            color: #4A5F4D;
+            font-size: 15px;
+            letter-spacing: 0.01em;
+        }
+        .empty-state {
+            padding: 24px;
+            text-align: center;
+            color: #5C705D;
+            background: rgba(209, 232, 209, 0.18);
+            border-radius: 24px;
+            font-size: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .empty-state::before {
+            content: '🧺';
+            font-size: 22px;
+        }
+        .shake {
+            animation: shakeButton 0.35s ease;
+        }
+        @keyframes shakeButton {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 70, 32, 0.2);
+            backdrop-filter: blur(8px);
+            display: none;
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+        }
+        .modal-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .recipe-modal {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            width: 60%;
+            height: 80%;
+            max-width: 800px;
+            max-height: 600px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 40px 80px rgba(30, 70, 32, 0.15);
+            animation: slideUp 0.3s ease;
+            overflow: hidden;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 24px 32px;
+            border-bottom: 1px solid rgba(209, 232, 209, 0.5);
+        }
+        .modal-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: #1E4620;
+            margin: 0;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #1E4620;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            transition: background 0.2s ease;
+        }
+        .modal-close:hover {
+            background: rgba(209, 232, 209, 0.3);
+        }
+        .modal-content {
+            display: flex;
+            flex: 1;
+            padding: 24px 32px;
+            gap: 24px;
+        }
+        .modal-left {
+            flex: 1;
+        }
+        .recipe-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 24px;
+        }
+        .modal-right {
+            flex: 1;
+        }
+        .modal-right h3 {
+            font-size: 20px;
+            color: #1E4620;
+            margin-bottom: 16px;
+        }
+        .ingredients-list {
+            list-style: none;
+            padding: 0;
+        }
+        .ingredients-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(209, 232, 209, 0.3);
+            display: flex;
+            justify-content: space-between;
+        }
+        .available {
+            color: #1E4620;
+            font-weight: 600;
+        }
+        .missing {
+            color: #8E5F3E;
+            font-weight: 600;
+        }
+        .modal-steps {
+            padding: 24px 32px;
+            border-top: 1px solid rgba(209, 232, 209, 0.5);
+            overflow-y: auto;
+        }
+        .modal-steps h3 {
+            font-size: 20px;
+            color: #1E4620;
+            margin-bottom: 16px;
+        }
+        .steps-list {
+            list-style: none;
+            counter-reset: step-counter;
+            padding: 0;
+        }
+        .steps-list li {
+            counter-increment: step-counter;
+            margin-bottom: 12px;
+            padding-left: 32px;
+            position: relative;
+            color: #4A5F4D;
+        }
+        .steps-list li::before {
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            background: #1E4620;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header-wrapper glass">
+            <div class="navbar">
+                <div class="logo">ChillFridge</div>
+                <div class="stats-box">
+                    <span>总食材 | <strong id="total-items">0</strong></span>
+                    <span>临期 | <strong id="expiring-items">0</strong></span>
+                    <span>过期 | <strong id="expired-items">0</strong></span>
+                </div>
+            </div>
+            <div class="tabs">
+                <button class="tab active" data-tab="inventory">库存</button>
+                <button class="tab" data-tab="recipes">食谱</button>
+                <button class="tab" data-tab="list">购物清单</button>
+            </div>
+        </div>
+
+        <div class="content">
+            <div id="inventory" class="tab-content active">
+                <div class="dashboard">
+                    <div class="metric">
+                        <h3>总食材</h3>
+                        <p id="total-metric">0</p>
+                    </div>
+                    <div class="metric">
+                        <h3>临期</h3>
+                        <p id="expiring-metric">0</p>
+                    </div>
+                    <div class="metric">
+                        <h3>过期</h3>
+                        <p id="expired-metric">0</p>
+                    </div>
+                </div>
+                <button class="btn" id="add-item">+ 添加食材</button>
+                <div class="grid" id="inventory-grid">
+                    </div>
+            </div>
+
+            <div id="recipes" class="tab-content">
+                <h2>今日推荐</h2>
+                <div class="card frosted-card" style="margin-bottom: 20px;">
+                    <h3>蔬菜沙拉</h3>
+                    <p>使用临期蔬菜制作的健康沙拉</p>
+                    <button class="btn">查看步骤 <span style="margin-left: 8px; color: #32CD32;">→</span></button>
+                </div>
+                <h2>智能匹配</h2>
+                <div class="grid">
+                    <div class="card frosted-card">
+                        <h3>100%匹配</h3>
+                        <p>番茄炒蛋</p>
+                    </div>
+                    <div class="card frosted-card">
+                        <h3>缺件匹配</h3>
+                        <p>需要补充鸡蛋</p>
+                    </div>
+                </div>
+            </div>
+
+
+            <div id="list" class="tab-content">
+                <div class="glass-card">
+                    <h2>智能补货</h2>
+                    <div class="card frosted-card">
+                        <p>鸡蛋 - 食谱缺失</p>
+                        <button class="btn">添加</button>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <h2>手动清单</h2>
+                    <div class="manual-input">
+                        <input type="text" placeholder="添加项目" id="manual-item">
+                        <button class="btn" id="add-manual">添加</button>
+                    </div>
+                    <ul id="shopping-list">
+                        </ul>
+                    <button class="btn" id="sync-inventory">反向同步库存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="drawer" id="add-drawer">
+        <h3>添加食材</h3>
+        <input type="text" placeholder="食材名称" id="item-name">
+        <select id="item-category">
+            <option value="冷藏">冷藏</option>
+            <option value="冷冻">冷冻</option>
+        </select>
+        <input type="number" placeholder="保质期(天)" id="item-expiry">
+        <button id="save-item">保存</button>
+    </div>
+
+    <div class="toast" id="toast">早安！今天有 3 样食材最适合被烹饪，快去食谱页看看吧。</div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="recipe-modal">
+            <div class="modal-header">
+                <h1 class="modal-title">蔬菜沙拉</h1>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-content">
+                <div class="modal-left">
+                    <img src="https://via.placeholder.com/400x300/FAFDFB/1E4620?text=蔬菜沙拉" alt="蔬菜沙拉" class="recipe-image">
+                </div>
+                <div class="modal-right">
+                    <h3>所需食材</h3>
+                    <ul class="ingredients-list">
+                        <li>番茄 - <span class="available">✓ 已拥有</span></li>
+                        <li>菠菜 - <span class="available">✓ 已拥有</span></li>
+                        <li>橄榄油 - <span class="missing">✗ 缺少</span></li>
+                        <li>柠檬汁 - <span class="missing">✗ 缺少</span></li>
+                        <li>盐 - <span class="missing">✗ 缺少</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="modal-steps">
+                <h3>烹饪步骤</h3>
+                <ol class="steps-list">
+                    <li>将番茄洗净切块，菠菜洗净沥干。</li>
+                    <li>在碗中混合橄榄油、柠檬汁和盐，搅拌均匀制成酱汁。</li>
+                    <li>将番茄和菠菜放入大碗中，倒入酱汁搅拌均匀。</li>
+                    <li>静置5分钟让味道融合，即可享用。</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储 (模拟本地存储)
+        let inventory = [
+            { id: 1, name: '番茄', category: '冷藏', expiry: 3, daysLeft: 3 },
+            { id: 2, name: '鸡蛋', category: '冷藏', expiry: 7, daysLeft: 7 },
+            { id: 3, name: '牛奶', category: '冷藏', expiry: 5, daysLeft: 5 },
+            { id: 4, name: '菠菜', category: '冷藏', expiry: 2, daysLeft: 2 },
+            { id: 5, name: '面包', category: '冷藏', expiry: 4, daysLeft: 4 }
+        ];
+        let shoppingList = [];
+
+        // DOM 元素
+        const tabs = document.querySelectorAll('.tab');
+        const contents = document.querySelectorAll('.tab-content');
+        const addBtn = document.getElementById('add-item');
+        const drawer = document.getElementById('add-drawer');
+        const saveBtn = document.getElementById('save-item');
+        const inventoryGrid = document.getElementById('inventory-grid');
+        const toast = document.getElementById('toast');
+        const addManualBtn = document.getElementById('add-manual');
+        const manualItemInput = document.getElementById('manual-item');
+        const shoppingListUl = document.getElementById('shopping-list');
+        const syncInventoryBtn = document.getElementById('sync-inventory');
+
+        // Tab 切换
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                tabs.forEach(t => t.classList.remove('active'));
+                contents.forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // 显示抽屉
+        addBtn.addEventListener('click', () => {
+            drawer.classList.add('open');
+        });
+
+        // 保存食材
+        saveBtn.addEventListener('click', () => {
+            const name = document.getElementById('item-name').value;
+            const category = document.getElementById('item-category').value;
+            const expiry = parseInt(document.getElementById('item-expiry').value);
+            if (name && expiry) {
+                const newItem = {
+                    id: Date.now(),
+                    name,
+                    category,
+                    expiry,
+                    daysLeft: expiry
+                };
+                inventory.push(newItem);
+                updateInventory();
+                drawer.classList.remove('open');
+                document.getElementById('item-name').value = '';
+                document.getElementById('item-expiry').value = '';
+            }
+        });
+
+        // 更新库存显示
+        function updateInventory() {
+            inventoryGrid.innerHTML = '';
+            let total = inventory.length;
+            let expiring = inventory.filter(item => item.daysLeft <= 2 && item.daysLeft > 0).length;
+            let expired = inventory.filter(item => item.daysLeft <= 0).length;
+
+            document.getElementById('total-items').textContent = total;
+            document.getElementById('expiring-items').textContent = expiring;
+            document.getElementById('expired-items').textContent = expired;
+            document.getElementById('total-metric').textContent = total;
+            document.getElementById('expiring-metric').textContent = expiring;
+            document.getElementById('expired-metric').textContent = expired;
+
+            inventory.forEach(item => {
+                const icon = getIconForItem(item.name);
+                const statusDot = getStatusDot(item.category);
+                const card = document.createElement('div');
+                card.className = `card ${item.daysLeft <= 2 ? 'expired' : ''}`;
+                card.innerHTML = `
+                    <h3><span class="item-icon">${icon}</span> ${item.name}</h3>
+                    <p><span class="status-dot" style="background-color: ${statusDot}"></span> 分类: ${item.category}</p>
+                    <p>剩余: <strong class="days-number">${item.daysLeft}</strong> 天</p>
+                    <button class="consume" data-id="${item.id}">✓</button>
+                `;
+                inventoryGrid.appendChild(card);
+            });
+
+            // 绑定消耗事件
+            document.querySelectorAll('.consume').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = parseFloat(e.target.dataset.id);
+                    inventory = inventory.filter(item => item.id !== id);
+                    updateInventory();
+                });
+            });
+        }
+
+        function getIconForItem(name) {
+            const icons = {
+                '番茄': '🍅',
+                '鸡蛋': '🥚',
+                '牛奶': '🥛',
+                '菠菜': '🥬',
+                '面包': '🍞'
+            };
+            return icons[name] || '🍽️';
+        }
+
+        function getStatusDot(category) {
+            return category === '冷藏' ? '#87CEEB' : '#90EE90'; // 冰蓝色 for 冷藏, 草绿色 for 冷冻
+        }
+
+        // 添加手动清单项
+        addManualBtn.addEventListener('click', () => {
+            const item = manualItemInput.value.trim();
+            if (item) {
+                shoppingList.push(item);
+                updateShoppingList();
+                manualItemInput.value = '';
+            }
+        });
+
+        syncInventoryBtn.addEventListener('click', () => {
+            syncToInventory();
+        });
+
+        // 更新购物清单
+        function updateShoppingList() {
+            shoppingListUl.innerHTML = '';
+            if (!shoppingList.length) {
+                const empty = document.createElement('li');
+                empty.className = 'empty-state';
+                empty.textContent = '清单已清空，冰箱已填满。';
+                shoppingListUl.appendChild(empty);
+                syncInventoryBtn.disabled = true;
+                syncInventoryBtn.style.cursor = 'not-allowed';
+                return;
+            }
+            syncInventoryBtn.disabled = false;
+            syncInventoryBtn.style.cursor = 'pointer';
+            shoppingList.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'shopping-item';
+                li.innerHTML = `
+                    <label><input type="checkbox" checked data-index="${index}"> <span>${item}</span></label>
+                `;
+                shoppingListUl.appendChild(li);
+            });
+        }
+
+        function syncToInventory() {
+            const selected = Array.from(shoppingListUl.querySelectorAll('input[type=checkbox]:checked'))
+                .map(input => shoppingList[parseInt(input.dataset.index, 10)]);
+            if (!selected.length) {
+                shakeButton(syncInventoryBtn, '当前没有可同步的项目');
+                return;
+            }
+
+            syncInventoryBtn.textContent = '同步中...';
+            syncInventoryBtn.disabled = true;
+            syncInventoryBtn.style.transform = 'translateY(0)';
+
+            setTimeout(() => {
+                selected.forEach(name => {
+                    inventory.push(createInventoryItemFromList(name));
+                });
+                shoppingList = shoppingList.filter(item => !selected.includes(item));
+                updateShoppingList();
+                updateInventory();
+
+                syncInventoryBtn.textContent = '同步成功 √';
+                syncInventoryBtn.style.background = '#15401D';
+                syncInventoryBtn.style.boxShadow = '0 16px 28px rgba(30, 70, 32, 0.22)';
+                showBottomToast(`已成功将 ${selected.length} 件食材加入冰箱。 <a id="toast-link" href="#">点击去查看</a>`);
+
+                setTimeout(() => {
+                    syncInventoryBtn.textContent = '反向同步库存';
+                    syncInventoryBtn.style.background = '';
+                    syncInventoryBtn.style.boxShadow = '';
+                    syncInventoryBtn.disabled = !!shoppingList.length ? false : true;
+                }, 1400);
+            }, 700);
+        }
+
+        function createInventoryItemFromList(name) {
+            const expiry = defaultExpiryFor(name);
+            return {
+                id: Date.now() + Math.random(),
+                name,
+                category: '冷藏',
+                expiry,
+                daysLeft: expiry
+            };
+        }
+
+        function defaultExpiryFor(name) {
+            const keyword = name.toLowerCase();
+            if (/菜|菠菜|青菜|蔬|白菜|芹菜|生菜|油麦菜/.test(keyword)) return 3;
+            if (/果|苹果|香蕉|梨|柑|橘|葡萄|草莓/.test(keyword)) return 5;
+            return 5;
+        }
+
+        function shakeButton(button, text) {
+            button.textContent = text;
+            button.classList.add('shake');
+            setTimeout(() => {
+                button.classList.remove('shake');
+                button.textContent = '反向同步库存';
+            }, 500);
+        }
+
+        function showBottomToast(message) {
+            toast.innerHTML = message;
+            toast.style.top = '';
+            toast.style.bottom = '20px';
+            toast.classList.add('show');
+
+            const link = toast.querySelector('#toast-link');
+            if (link) {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    activateTab('inventory');
+                });
+            }
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+                toast.style.bottom = '';
+                toast.style.top = '20px';
+                toast.innerHTML = '早安！今天有 3 样食材最适合被烹饪，快去食谱页看看吧。';
+            }, 4200);
+        }
+
+        function activateTab(tabName) {
+            tabs.forEach(t => t.classList.remove('active'));
+            contents.forEach(c => c.classList.remove('active'));
+            const target = document.querySelector(`.tab[data-tab="${tabName}"]`);
+            if (target) target.classList.add('active');
+            const panel = document.getElementById(tabName);
+            if (panel) panel.classList.add('active');
+        }
+
+        // 页面加载完成后立即渲染库存 (修复第一个Bug)
+        window.addEventListener('DOMContentLoaded', () => {
+            updateInventory();
+            updateShoppingList();
+            
+            // 初始 Toast 提示
+            setTimeout(() => {
+                toast.classList.add('show');
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                }, 5000);
+            }, 1000);
+        });
+
+        // 弹窗逻辑
+        const modalOverlay = document.getElementById('modal-overlay');
+        const modalClose = document.getElementById('modal-close');
+        const viewStepsBtn = document.querySelector('#recipes .btn');
+
+        viewStepsBtn.addEventListener('click', () => {
+            viewStepsBtn.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                viewStepsBtn.style.transform = '';
+                modalOverlay.classList.add('show');
+                document.body.style.overflow = 'hidden'; // 锁定滚动
+            }, 100);
+        });
+
+        modalClose.addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalOverlay.classList.contains('show')) {
+                closeModal();
+            }
+        });
+
+        function closeModal() {
+            modalOverlay.classList.remove('show');
+            document.body.style.overflow = ''; // 恢复滚动
+        }
+    </script>
+</body>
+</html>
